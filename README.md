@@ -15,6 +15,8 @@ It monitors **exactly three providers**, chosen explicitly by you. Nothing else 
 
 I listen to music on **Apple Music**, and I wanted whatever I am listening to right now to appear on my personal portfolio — [abhinav7903.github.io/Portfolio](https://abhinav7903.github.io/Portfolio) — without updating it by hand or giving a third-party service my account details. TrackFlow records those plays on-device and publishes a small JSON file that I own and control, which the portfolio reads. That is the whole idea: **my listening history, on my site, under my control.**
 
+Apple Music does not expose a public “what is playing right now” endpoint. Its official API needs a MusicKit developer token, user authorisation and an Apple Developer licence — and even then it is not a live now-playing feed from the Android app. TrackFlow avoids that entirely: it reads the media session Android already exposes on **your own device**, so no Apple Music licence, developer account, login, cookie or API key is required.
+
 ---
 
 ## Contents
