@@ -23,6 +23,9 @@ interface NowPlayingDao {
     @Query("DELETE FROM now_playing WHERE provider = :provider")
     suspend fun clearForProvider(provider: String)
 
+    @Query("UPDATE now_playing SET artworkUrl = :url WHERE artworkLocalPath = :localPath AND artworkUrl IS NULL")
+    suspend fun setArtworkUrlByLocalPath(localPath: String, url: String)
+
     @Query("SELECT COUNT(*) FROM now_playing")
     suspend fun count(): Int
 }

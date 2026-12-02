@@ -24,7 +24,7 @@ TrackFlow publishes one JSON document per repository path. It is designed to be 
 | `title` | string | yes | Never blank. |
 | `artist` | string | no | Omitted if the provider exposes none. |
 | `album` | string | no | Omitted if unknown. |
-| `artwork` | string (URI) | no | Public image URL from the provider. |
+| `artwork` | string (URI) | no | Public image URL: the provider's own URL, or a cover TrackFlow uploaded to `<json-dir>/artwork/`. |
 | `is_playing` | boolean | yes | Current playback state, not historical. |
 | `started_at` | string | yes | When this play was first observed, ISO-8601 UTC. |
 | `duration_ms` | integer | no | Track length in milliseconds. |
@@ -36,7 +36,7 @@ TrackFlow publishes one JSON document per repository path. It is designed to be 
 | `title` | string | yes | |
 | `artist` | string | no | |
 | `album` | string | no | |
-| `artwork` | string | no | |
+| `artwork` | string | no | Provider URL, or an uploaded cover URL. |
 | `provider` | string | yes | `spotify`, `apple_music` or `youtube_music`. |
 | `played_at` | string | yes | ISO-8601 UTC with milliseconds, newest first. |
 

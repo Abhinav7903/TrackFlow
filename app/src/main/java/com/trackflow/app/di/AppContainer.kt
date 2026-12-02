@@ -35,7 +35,7 @@ class AppContainer(context: Context) {
     val syncStore = RoomSyncStore(database)
     val syncProgress = SyncProgressRepository()
     val githubApi = GitHubApi()
-    val syncEngine = SyncEngine(syncStore, githubApi)
+    val syncEngine = SyncEngine(syncStore, githubApi, artworkPublisher = githubApi)
     val syncScheduler = SyncScheduler(
         context = context,
         settings = settings,

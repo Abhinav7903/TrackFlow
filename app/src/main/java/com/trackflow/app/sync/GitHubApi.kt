@@ -13,7 +13,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
@@ -27,7 +29,7 @@ import java.util.concurrent.TimeUnit
 class GitHubApi(
     private val client: OkHttpClient = defaultClient(),
     private val baseUrl: HttpUrl = "https://api.github.com/".toHttpUrl(),
-) : MusicRemote {
+) : MusicRemote, ArtworkPublisher {
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -153,34 +155,107 @@ class GitHubApi(
         sha: String?,
         message: String,
     ): GitHubCommit = withContext(Dispatchers.IO) {
+        putContent(
+            config = config,
+            token = token,
+            path = config.path,
+            bytes = documentJson.toByteArray(Charsets.UTF_8),
+            sha = sha,
+            message = message,
+        )
+    }
+
+    /**
+     * Uploads a locally cached cover to `<json-dir>/artwork/<sha>.<ext>` and
+     * returns its raw.githubusercontent.com URL. Content-addressed names mean
+     * each unique image is uploaded once, and repeated album art is shared.
+     */
+    override suspend fun publishArtwork(
+        config: GitHubConfig,
+        token: String,
+        localPath: String,
+    ): String? = withContext(Dispatchers.IO) {
+        val file = File(localPath)
+        if (!file.isFile) return@withContext null
+        val bytes = runCatching { file.readBytes() }.getOrNull() ?: return@withContext null
+        if (bytes.isEmpty()) return@withContext null
+
+        val hash = MessageDigest.getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+            .take(24)
+        val extension = file.extension.lowercase().ifBlank { "png" }
+        val publishedPath = artworkPath(config.path, hash, extension)
+
+        if (fetchContentSha(config, token, publishedPath) == null) {
+            putContent(
+                config = config,
+                token = token,
+                path = publishedPath,
+                bytes = bytes,
+                sha = null,
+                message = "TrackFlow: add artwork $hash",
+            )
+        }
+        rawArtworkUrl(config, publishedPath)
+    }
+
+    private suspend fun putContent(
+        config: GitHubConfig,
+        token: String,
+        path: String,
+        bytes: ByteArray,
+        sha: String?,
+        message: String,
+    ): GitHubCommit {
         val payload = PutContentRequest(
             message = message,
-            content = android.util.Base64.encodeToString(
-                documentJson.toByteArray(Charsets.UTF_8),
-                android.util.Base64.NO_WRAP,
-            ),
+            content = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP),
             branch = config.branch,
             sha = sha,
         )
         val body = json.encodeToString(PutContentRequest.serializer(), payload)
         val response = execute(
             Request.Builder()
-                .url(contentsUrl(config))
+                .url(contentsUrl(config, path))
                 .put(body.toRequestBody(requestMediaType))
                 .withGitHubHeaders(token)
                 .build(),
-            "publish ${config.path}",
+            "publish $path",
         )
         val responseBody = readSuccess(response, token = token)
         val parsed = runCatching {
             json.decodeFromString(PutResponse.serializer(), responseBody)
         }.getOrNull()
         val commit = parsed?.commit
-        GitHubCommit(
+        return GitHubCommit(
             sha = commit?.sha.orEmpty(),
             htmlUrl = commit?.htmlUrl,
             message = commit?.message ?: message,
         )
+    }
+
+    private suspend fun fetchContentSha(
+        config: GitHubConfig,
+        token: String,
+        path: String,
+    ): String? {
+        val response = execute(
+            Request.Builder()
+                .url(contentsUrl(config, path))
+                .get()
+                .withGitHubHeaders(token)
+                .build(),
+            "read $path",
+        )
+        if (response.code == 404) {
+            response.close()
+            return null
+        }
+        val body = readSuccess(response, token = token)
+        return runCatching {
+            json.decodeFromString(ContentResponse.serializer(), body).sha
+        }.getOrNull()
     }
 
     suspend fun validate(config: GitHubConfig, token: String): GitHubValidationResult =
@@ -248,14 +323,32 @@ class GitHubApi(
         .addPathSegment(config.repo)
         .build()
 
-    private fun contentsUrl(config: GitHubConfig): HttpUrl {
+    private fun contentsUrl(config: GitHubConfig, path: String = config.path): HttpUrl {
         val builder = baseUrl.newBuilder()
             .addPathSegment("repos")
             .addPathSegment(config.owner)
             .addPathSegment(config.repo)
             .addPathSegment("contents")
-        config.path.trim('/').split('/').filter { it.isNotBlank() }.forEach(builder::addPathSegment)
+        path.trim('/').split('/').filter { it.isNotBlank() }.forEach(builder::addPathSegment)
         return builder.addQueryParameter("ref", config.branch).build()
+    }
+
+    private fun artworkPath(configPath: String, hash: String, extension: String): String {
+        val directory = configPath.trim('/').substringBeforeLast('/', "")
+        return if (directory.isBlank()) {
+            "artwork/$hash.$extension"
+        } else {
+            "$directory/artwork/$hash.$extension"
+        }
+    }
+
+    private fun rawArtworkUrl(config: GitHubConfig, path: String): String {
+        val builder = "https://raw.githubusercontent.com".toHttpUrl().newBuilder()
+            .addPathSegment(config.owner)
+            .addPathSegment(config.repo)
+            .addPathSegment(config.branch)
+        path.trim('/').split('/').filter { it.isNotBlank() }.forEach(builder::addPathSegment)
+        return builder.build().toString()
     }
 
     private fun Request.Builder.withGitHubHeaders(token: String): Request.Builder = apply {

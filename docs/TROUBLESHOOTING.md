@@ -85,7 +85,9 @@ Only a track change, or a track first observed while paused and then started, cr
 
 ### Artwork disappears or stays blank for a new track
 
-TrackFlow never copies artwork from the previous track. If the provider supplies only a local bitmap for the new track (seen with some Apple Music tracks), the app caches that image for its own UI but **omits** `artwork` from the published JSON — the schema only accepts public http(s) URLs. A later metadata callback with a URL updates the same track automatically. Existing rows recorded by older builds may still contain the previous cover; clear History and replay those tracks, or wait for them to age out of the configured limit.
+TrackFlow never copies artwork from one track to another. When a provider exposes only a local bitmap (seen with some Apple Music tracks), TrackFlow uploads that bitmap to the connected repository under `<json-dir>/artwork/<sha>.<ext>` and publishes its `raw.githubusercontent.com` URL as `artwork`. This happens before the JSON is written, so new tracks and existing history entries both get a cover on the next sync.
+
+The repository must be **public** for the published URL to load in a browser. If the upload fails, the play is still published and the cover is retried on the next sync. Existing rows keep their local file, so they are backfilled automatically once the file can be read.
 
 ### Plays are recorded but GitHub never updates
 

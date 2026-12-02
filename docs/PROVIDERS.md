@@ -46,7 +46,7 @@ Android exposes `MediaSessionManager.getActiveSessions()` only to notification l
 
 Fields captured: title (required), artist, album, artwork URL, duration, playback position, `is_playing`.
 
-A track with a blank title is rejected; no row is written. Artwork is optional — when missing, the UI falls back to a provider mark.
+A track with a blank title is rejected; no row is written. When the provider exposes only a bitmap, TrackFlow uploads that bitmap to the connected repository and publishes the resulting URL, so artwork still appears in the JSON. The repository must be public for consumers to load it.
 
 ## What is deliberately not done
 
@@ -77,7 +77,7 @@ The unit tests cover the decision logic independently (`PlaybackReducerTest`), b
 | Skip to a new track | New row, new `started_at` |
 | Stop / clear notification | Now-playing clears; no new row |
 | Track starts while paused (buffering) | Counted when playback actually starts |
-| Artwork missing | Nullable field omitted from JSON, placeholder in UI |
+| Artwork missing | Provider URL used when present; otherwise the cached bitmap is uploaded to the connected repo and published as a URL |
 | Notification access revoked | Status becomes `PERMISSION_REQUIRED`; recording pauses |
 
 ## Adding a provider

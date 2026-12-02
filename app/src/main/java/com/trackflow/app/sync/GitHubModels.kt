@@ -72,3 +72,16 @@ interface MusicRemote {
         message: String,
     ): GitHubCommit
 }
+
+/**
+ * Publishes a locally cached cover image to the connected repository and
+ * returns its public URL. TrackFlow only receives a bitmap from some providers,
+ * so this is what lets the published JSON carry artwork for every track.
+ */
+interface ArtworkPublisher {
+    suspend fun publishArtwork(
+        config: GitHubConfig,
+        token: String,
+        localPath: String,
+    ): String?
+}

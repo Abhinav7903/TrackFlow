@@ -2,6 +2,8 @@ package com.trackflow.app.sync
 
 import com.trackflow.app.core.MusicProvider
 import com.trackflow.app.core.TimeFormat
+import com.trackflow.app.data.local.NowPlayingEntity
+import com.trackflow.app.data.local.TrackEventEntity
 import com.trackflow.app.data.prefs.GitHubConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -69,6 +71,7 @@ class SyncEngine(
     private val store: SyncStore,
     private val remote: MusicRemote,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val artworkPublisher: ArtworkPublisher? = null,
 ) {
     suspend fun sync(
         request: SyncRequest,
@@ -93,11 +96,12 @@ class SyncEngine(
             val remoteFile = remote.fetchFile(request.config, request.token)
             onStage(SyncStage.BUILDING_DOCUMENT)
             val snapshot = store.snapshot(request.provider, request.historyLimit)
+            val artworkUrls = publishMissingArtwork(snapshot, request)
             val content = DocumentBuilder.buildContent(
                 selectedProvider = request.provider,
-                nowPlaying = snapshot.nowPlaying,
-                recent = snapshot.recent,
-                pending = snapshot.pending,
+                nowPlaying = snapshot.nowPlaying?.withArtwork(artworkUrls),
+                recent = snapshot.recent.map { it.withArtwork(artworkUrls) },
+                pending = snapshot.pending.map { it.withArtwork(artworkUrls) },
                 remote = remoteFile?.document,
                 historyLimit = request.historyLimit,
             )
@@ -170,6 +174,39 @@ class SyncEngine(
         }
     }
 
+    /**
+     * Uploads locally cached covers that do not have a public URL yet and
+     * records the result so later syncs reuse it. An upload failure never
+     * blocks publishing the play; the next sync retries the cover.
+     */
+    private suspend fun publishMissingArtwork(
+        snapshot: SyncSnapshot,
+        request: SyncRequest,
+    ): Map<String, String> {
+        val publisher = artworkPublisher ?: return emptyMap()
+        val candidates = buildList<Pair<String?, String?>> {
+            snapshot.nowPlaying?.let { add(it.artworkLocalPath to it.artworkUrl) }
+            (snapshot.recent + snapshot.pending).forEach {
+                add(it.artworkLocalPath to it.artworkUrl)
+            }
+        }
+        val paths = candidates
+            .filter { (localPath, artworkUrl) -> !localPath.isNullOrBlank() && artworkUrl.isNullOrBlank() }
+            .mapNotNull { it.first }
+            .distinct()
+        if (paths.isEmpty()) return emptyMap()
+
+        val resolved = linkedMapOf<String, String>()
+        for (localPath in paths) {
+            val url = runCatching {
+                publisher.publishArtwork(request.config, request.token, localPath)
+            }.getOrNull()?.takeIf { it.isNotBlank() } ?: continue
+            resolved[localPath] = url
+            runCatching { store.setArtworkUrl(localPath, url) }
+        }
+        return resolved
+    }
+
     private fun retryAt(now: Long, failures: Int, error: GitHubException?): Long {
         error?.rateLimitResetAtMillis?.let { reset ->
             return maxOf(reset + 5_000, now + 30_000)
@@ -198,3 +235,17 @@ class SyncEngine(
         const val LOCK_STALE_MILLIS = 10 * 60 * 1_000L
     }
 }
+
+private fun NowPlayingEntity.withArtwork(urls: Map<String, String>): NowPlayingEntity =
+    if (artworkUrl.isNullOrBlank()) {
+        copy(artworkUrl = artworkLocalPath?.let(urls::get))
+    } else {
+        this
+    }
+
+private fun TrackEventEntity.withArtwork(urls: Map<String, String>): TrackEventEntity =
+    if (artworkUrl.isNullOrBlank()) {
+        copy(artworkUrl = artworkLocalPath?.let(urls::get))
+    } else {
+        this
+    }

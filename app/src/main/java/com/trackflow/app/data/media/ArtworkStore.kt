@@ -9,8 +9,9 @@ import java.security.MessageDigest
 
 /**
  * Provider artwork is often delivered only as a Bitmap. TrackFlow persists it
- * privately so the dashboard and history can render it offline. A remote URL is
- * only published when the provider actually exposes an http(s) URI.
+ * privately so the dashboard and history can render it offline. When a public
+ * URL is missing, the sync engine uploads this cached file to the connected
+ * repository and publishes the resulting URL.
  */
 class ArtworkStore(context: Context) {
 

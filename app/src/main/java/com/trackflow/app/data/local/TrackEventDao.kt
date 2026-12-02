@@ -94,6 +94,9 @@ interface TrackEventDao {
     @Query("UPDATE track_events SET syncedAt = :now WHERE id IN (:ids)")
     suspend fun markSynced(ids: List<String>, now: Long)
 
+    @Query("UPDATE track_events SET artworkUrl = :url WHERE artworkLocalPath = :localPath AND artworkUrl IS NULL")
+    suspend fun setArtworkUrlByLocalPath(localPath: String, url: String)
+
     @Query(
         """
         DELETE FROM track_events

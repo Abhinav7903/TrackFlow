@@ -22,6 +22,7 @@ interface SyncStore {
     suspend fun releaseLock(owner: String)
     suspend fun snapshot(provider: MusicProvider?, historyLimit: Int): SyncSnapshot
     suspend fun markEventsSynced(ids: List<String>, now: Long)
+    suspend fun setArtworkUrl(localPath: String, url: String)
     suspend fun recordAttempt(now: Long)
     suspend fun recordSuccess(
         now: Long,
@@ -76,6 +77,13 @@ class RoomSyncStore(private val database: TrackFlowDatabase) : SyncStore {
         if (ids.isEmpty()) return
         database.withTransaction {
             ids.chunked(500).forEach { chunk -> events.markSynced(chunk, now) }
+        }
+    }
+
+    override suspend fun setArtworkUrl(localPath: String, url: String) {
+        database.withTransaction {
+            events.setArtworkUrlByLocalPath(localPath, url)
+            database.nowPlayingDao().setArtworkUrlByLocalPath(localPath, url)
         }
     }
 

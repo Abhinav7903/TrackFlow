@@ -241,6 +241,8 @@ Full instructions, token scopes and the validation flow are in [docs/GITHUB_SETU
 
 Schema: [`docs/trackflow.schema.json`](docs/trackflow.schema.json) · sample: [`docs/sample-trackflow.json`](docs/sample-trackflow.json) · field reference: [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md).
 
+When a provider exposes only a local bitmap instead of a public image URL, TrackFlow uploads the cached cover to `<json-dir>/artwork/<sha>.<ext>` in the same repository and puts its `raw.githubusercontent.com` URL in `artwork`. The repository must be public for the image to load in a browser.
+
 ---
 
 ## Project layout

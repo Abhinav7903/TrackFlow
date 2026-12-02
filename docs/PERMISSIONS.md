@@ -31,7 +31,7 @@ Granting access is a system-level toggle; TrackFlow cannot grant it to itself an
 | --- | --- | --- |
 | Selected provider | DataStore (plain) | No |
 | Theme, sync interval/mode, history limit | DataStore (plain) | No |
-| Track title, artist, album, artwork URL, played-at, provider | Room + optional original artwork file | Only if GitHub is connected, in the JSON document |
+| Track title, artist, album, artwork URL, played-at, provider | Room + cached artwork file; a cached cover is uploaded to the connected repo when the provider exposes only a bitmap | Only if GitHub is connected: metadata in the JSON, artwork under `<json-dir>/artwork/` |
 | Now-playing snapshot | Room | Only via `currently_playing` in the JSON |
 | GitHub owner/repo/branch/path | DataStore (plain) | Only as part of the request URL |
 | GitHub personal access token | Android Keystore AES-256-GCM ciphertext | Only in the `Authorization` header |
