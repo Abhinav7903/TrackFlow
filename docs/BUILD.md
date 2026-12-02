@@ -126,6 +126,8 @@ export ANDROID_HOME=$HOME/Android/Sdk
 
 The CI matrix is Android-only: GitHub Actions cannot build iOS from this repository because it has no iOS/Xcode target. See `.github/workflows/android.yml`.
 
+This repository uses Git's **SHA-256 object format**. `git clone` handles it automatically, but `actions/checkout` runs `git init` (SHA-1 by default) before fetching, which fails on a SHA-256 remote with `couldn't find remote ref <sha>`. The workflow therefore sets `GIT_DEFAULT_HASH: sha256`; keep that variable if you copy the workflow elsewhere.
+
 ## Known environment notes
 
 - The Gradle wrapper downloads `gradle-8.9-bin.zip` on first use. If the network blocks it, place the distribution in `~/.gradle/wrapper/dists/gradle-8.9-bin/<hash>/` and create the `.ok` marker, or run a locally installed Gradle 8.9.
