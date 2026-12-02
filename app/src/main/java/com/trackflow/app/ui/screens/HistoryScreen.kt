@@ -76,6 +76,9 @@ fun HistoryScreen(
     val viewModel: HistoryViewModel = viewModel(factory = factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
+    val dayGroups = remember(state.tracks) {
+        state.tracks.groupBy { TimeFormat.dayLabel(it.playedAt) }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -160,8 +163,13 @@ fun HistoryScreen(
                 )
             }
         } else {
-            items(state.tracks, key = { it.id }) { track ->
-                HistoryTrackCard(track)
+            dayGroups.forEach { (day, tracks) ->
+                item(key = "day-header-$day") {
+                    DayHeader(day = day, count = tracks.size)
+                }
+                items(tracks, key = { it.id }) { track ->
+                    HistoryTrackCard(track)
+                }
             }
         }
 
@@ -224,6 +232,36 @@ fun HistoryScreen(
                     Text("Cancel", color = TextSecondary)
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun DayHeader(day: String, count: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = day.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            color = TextSecondary,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(OutlineDark.copy(alpha = 0.6f)),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = if (count == 1) "1 play" else "$count plays",
+            style = MaterialTheme.typography.labelSmall,
+            color = TextTertiary,
         )
     }
 }

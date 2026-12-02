@@ -117,4 +117,95 @@ class DocumentBuilderTest {
         assertThat(content.recentlyPlayed).hasSize(2)
         assertThat(content.recentlyPlayed.map { it.artwork }).containsExactly(staleArtwork, correctArtwork)
     }
+
+    @Test
+    fun `history limit trims synced entries but never drops a pending play`() {
+        val synced = listOf(
+            event(title = "Oldest", playedAt = playedAt - 3_000L, syncedAt = playedAt),
+            event(title = "Middle", playedAt = playedAt - 2_000L, syncedAt = playedAt),
+            event(title = "Newer", playedAt = playedAt - 1_000L, syncedAt = playedAt),
+        )
+        val pending = event(title = "Newest", playedAt = playedAt)
+
+        val content = DocumentBuilder.buildContent(
+            selectedProvider = provider,
+            nowPlaying = null,
+            recent = synced,
+            pending = listOf(pending),
+            remote = null,
+            historyLimit = 2,
+        )
+
+        assertThat(content.recentlyPlayed.map { it.title })
+            .containsExactly("Newest", "Newer")
+            .inOrder()
+    }
+
+    @Test
+    fun `published entries are ordered newest first`() {
+        val content = DocumentBuilder.buildContent(
+            selectedProvider = provider,
+            nowPlaying = null,
+            recent = listOf(
+                event(title = "B", playedAt = playedAt - 1_000L),
+                event(title = "A", playedAt = playedAt - 2_000L),
+                event(title = "C", playedAt = playedAt),
+            ),
+            pending = emptyList(),
+            remote = null,
+            historyLimit = 10,
+        )
+
+        assertThat(content.recentlyPlayed.map { it.title })
+            .containsExactly("C", "B", "A")
+            .inOrder()
+    }
+
+    @Test
+    fun `now playing from a different provider is omitted`() {
+        val nowPlaying = NowPlayingEntity(
+            provider = MusicProvider.SPOTIFY.id,
+            trackKey = key(),
+            title = title,
+            artist = artist,
+            album = album,
+            artworkUrl = correctArtwork,
+            artworkLocalPath = null,
+            isPlaying = true,
+            playCounted = true,
+            startedAt = playedAt,
+            updatedAt = playedAt,
+            durationMs = null,
+            positionMs = null,
+        )
+
+        val content = DocumentBuilder.buildContent(
+            selectedProvider = MusicProvider.APPLE_MUSIC,
+            nowPlaying = nowPlaying,
+            recent = emptyList(),
+            pending = emptyList(),
+            remote = null,
+            historyLimit = 10,
+        )
+
+        assertThat(content.currentlyPlaying).isNull()
+    }
+
+    @Test
+    fun `a non-positive history limit is treated as one entry`() {
+        val content = DocumentBuilder.buildContent(
+            selectedProvider = provider,
+            nowPlaying = null,
+            recent = listOf(
+                event(title = "A", playedAt = playedAt - 1_000L),
+                event(title = "B", playedAt = playedAt),
+            ),
+            pending = emptyList(),
+            remote = null,
+            historyLimit = 0,
+        )
+
+        assertThat(content.recentlyPlayed).hasSize(1)
+        assertThat(content.recentlyPlayed.single().title).isEqualTo("B")
+    }
 }

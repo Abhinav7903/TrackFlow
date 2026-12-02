@@ -1,13 +1,48 @@
-*.iml
-.gradle
-/local.properties
-/.idea
-.DS_Store
+# Gradle / Android build output
+.gradle/
+.kotlin/
 build/
-captures/
-.externalNativeBuild
-.cxx
-local.properties
 app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+
+# Local machine config
+local.properties
+/.idea/
+*.iml
+.DS_Store
+
+# Signing material — never commit these
 *.jks
 *.keystore
+*.p12
+keystore.properties
+signing.properties
+
+# Secrets / local env
+.env
+.env.*
+*.log
+
+# Local AI / agent prompt files — never committed
+AGENTS.md
+CLAUDE.md
+PROMPT.md
+*.prompt.md
+.cursorrules
+.cursor/
+.github/copilot-instructions.md
+
+# iOS / Xcode (in case an iOS target is added later)
+ios/Pods/
+ios/build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.mobileprovision
+*.ipa
+*.dSYM.zip

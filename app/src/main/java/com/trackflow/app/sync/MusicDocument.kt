@@ -1,5 +1,6 @@
 package com.trackflow.app.sync
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -41,6 +42,7 @@ data class MusicContent(
     val recentlyPlayed: List<RecentTrackJson>,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 val TrackFlowJson: Json = Json {
     prettyPrint = true
     prettyPrintIndent = "  "

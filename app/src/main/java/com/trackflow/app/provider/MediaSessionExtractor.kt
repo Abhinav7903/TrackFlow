@@ -4,8 +4,10 @@ import android.app.Notification
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Bundle
+import androidx.core.os.BundleCompat
 import com.trackflow.app.core.MusicProvider
 
 /**
@@ -19,10 +21,22 @@ object MediaSessionExtractor {
         val extras: Bundle = notification.extras ?: Bundle.EMPTY
         // Some OEMs (seen on ColorOS) store an Icon instead of a Bitmap in the
         // large-icon extras. Never cast blindly: missing artwork is optional.
-        val mediaToken = extras.get(Notification.EXTRA_MEDIA_SESSION)
-            as? android.media.session.MediaSession.Token
-        val largeIcon = (extras.get(Notification.EXTRA_LARGE_ICON_BIG) as? Bitmap)
-            ?: (extras.get(Notification.EXTRA_LARGE_ICON) as? Bitmap)
+        val mediaToken = BundleCompat.getParcelable(
+            extras,
+            Notification.EXTRA_MEDIA_SESSION,
+            MediaSession.Token::class.java,
+        )
+        // Legacy fallback: some apps still publish the pre-API-31 large-icon extra.
+        @Suppress("DEPRECATION")
+        val largeIcon = BundleCompat.getParcelable(
+            extras,
+            Notification.EXTRA_LARGE_ICON_BIG,
+            Bitmap::class.java,
+        ) ?: BundleCompat.getParcelable(
+            extras,
+            Notification.EXTRA_LARGE_ICON,
+            Bitmap::class.java,
+        )
         return NotificationPayload(
             packageName = packageName,
             title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
@@ -41,9 +55,12 @@ object MediaSessionExtractor {
         )
     }
 
-    fun mediaSessionToken(notification: Notification): android.media.session.MediaSession.Token? =
-        notification.extras?.get(Notification.EXTRA_MEDIA_SESSION)
-            as? android.media.session.MediaSession.Token
+    fun mediaSessionToken(notification: Notification): MediaSession.Token? =
+        BundleCompat.getParcelable(
+            notification.extras ?: Bundle.EMPTY,
+            Notification.EXTRA_MEDIA_SESSION,
+            MediaSession.Token::class.java,
+        )
 
     fun fromController(controller: MediaController): MediaSnapshot {
         val metadata: MediaMetadata? = controller.metadata

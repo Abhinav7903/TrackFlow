@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit
 object TimeFormat {
     private val shortFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
     private val dayFormatter = DateTimeFormatter.ofPattern("EEE, d MMM").withZone(ZoneId.systemDefault())
+    private val dayLabelFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM")
     private val fullFormatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm").withZone(ZoneId.systemDefault())
     private val utcMillisFormatter = DateTimeFormatterBuilder()
         .appendInstant(3)
@@ -32,6 +33,18 @@ object TimeFormat {
 
     fun absolute(epochMillis: Long): String =
         fullFormatter.format(Instant.ofEpochMilli(epochMillis))
+
+    /** Reader-friendly day label used to group the listening history. */
+    fun dayLabel(epochMillis: Long, now: Long = System.currentTimeMillis()): String {
+        val zone = ZoneId.systemDefault()
+        val date = Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalDate()
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        return when (date) {
+            today -> "Today"
+            today.minusDays(1) -> "Yesterday"
+            else -> dayLabelFormatter.format(date)
+        }
+    }
 
     fun nextScheduled(epochMillis: Long?, now: Long = System.currentTimeMillis()): String {
         if (epochMillis == null) return "Not scheduled"

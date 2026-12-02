@@ -4,7 +4,7 @@
 
 | Component | Version |
 | --- | --- |
-| JDK for Gradle | 17 (`/usr/lib/jvm/java-17-openjdk-amd64`) |
+| JDK for Gradle | 21 (`/usr/lib/jvm/java-21-openjdk-amd64`) |
 | Gradle | 8.9 (wrapper) |
 | Android Gradle Plugin | 8.7.3 |
 | Kotlin | 2.0.21 |
@@ -14,17 +14,18 @@
 | Compose BOM | 2024.12.01 |
 | Android Studio | 2026.2.2 Patch 3 (uses its bundled JBR 25 to run the IDE) |
 
-The project pins `org.gradle.java.home=/usr/lib/jvm/java-17-openjdk-amd64` in `gradle.properties`, so Gradle does not silently switch to the Studio JBR or auto-download another JDK. `.gradle/config.properties` sets the same value for Studio's `#GRADLE_LOCAL_JAVA_HOME` Gradle JDK option.
+`gradle.properties` does not hard-code a JDK path, so the build uses whatever JDK 21+ Gradle is launched with (`JAVA_HOME`, the Android Studio Gradle JDK, or the JDK selected by CI). That keeps the same file working locally and on GitHub Actions.
 
-> The IDE **runtime** JDK (Java 25 JBR) and the **build** JDK (17) are intentionally different. Android Studio 2026.2 refuses to start on Java 17, while AGP 8.7 builds are validated on JDK 17.
+> Use JDK 21 for the build. Gradle 8.9 supports Java 21 (and up to Java 22); do not build with the Studio JBR 25.
 
 ## Prerequisites
 
 - Linux x86_64 (tested on Ubuntu 24.04) or macOS/Windows equivalents.
-- JDK 17 installed. Verify:
+- A **full JDK 21** installed (not a JRE-only package). AGP's `JdkImageTransform` needs `bin/jlink`; distributions such as Temurin 21 and JetBrains Runtime 21 include it. Verify:
 
   ```bash
-  /usr/lib/jvm/java-17-openjdk-amd64/bin/java -version
+  $JAVA_HOME/bin/java -version
+  $JAVA_HOME/bin/jlink --version
   ```
 
 - Android SDK with:
@@ -45,7 +46,7 @@ sdk.dir=/home/<user>/Android/Sdk
 
 ```bash
 cd /home/hornet/trackflow
-export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export JAVA_HOME="$HOME/.jdks/jbr-21.0.11"   # any full JDK 21 with bin/jlink
 export ANDROID_HOME=$HOME/Android/Sdk
 
 ./gradlew clean
@@ -83,24 +84,23 @@ On first launch, select a provider and grant notification access, otherwise Trac
 ## Build variants and signing
 
 - Only `debug` and `release` build types exist; no product flavors.
-- `release` is currently unminified/unsigned (no signing config is committed). For a distributable build, create a keystore and add a `signingConfigs` block; never commit credentials.
-- `proguard-rules.pro` is present and release minification is off by default, so no keep rules are required for this build.
+- `release` is minified/shrunk by default (`isMinifyEnabled = true`, `isShrinkResources = true`) and unsigned (no signing config is committed). For a distributable build, create a keystore and add a `signingConfigs` block; never commit credentials.
+- `proguard-rules.pro` is present and only needs additions if minification strips something at runtime.
 
 ## Android Studio setup
 
-1. Launch with the bundled runtime:
+1. Install **Android Studio** and launch it (on this machine: `~/opt/android-studio/bin/studio.sh`).
+2. In **SDK Manager** install *Android 15 (API 35)*, *Build-Tools 35.0.0*, *Platform-Tools* and the *Command-line Tools*.
+3. **File → Open…** and select the repository root (the folder with `settings.gradle.kts`), not `app/`.
+4. **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK** → choose a **full JDK 21**.
+5. Do **not** set **Gradle JDK** to the embedded JBR (25) — Gradle 8.9 does not support Java 25.
+6. Confirm the **Android SDK Location** in *Settings → Languages & Frameworks → Android SDK*; it is also stored in the git-ignored `local.properties`.
+7. Click **Sync Project with Gradle Files** and wait for *Gradle sync finished*.
+8. Press **Run ▶** with a device or emulator (API 26+).
+9. To build an APK: **Build → Build Bundle(s) / APK(s) → Build APK(s)** → output in `app/build/outputs/apk/debug/`.
+10. For a signed release: **Build → Generate Signed Bundle / APK… → APK**, create/select a keystore, pick the `release` variant.
 
-   ```bash
-   ~/opt/android-studio/bin/studio.sh /home/hornet/trackflow &
-   ```
-
-2. If Studio opens a Gradle sync warning about the JDK:
-   - **Settings → Build, Execution, Deployment → Build Tools → Gradle**
-   - **Gradle JDK** → `17` (or `#GRADLE_LOCAL_JAVA_HOME`, which resolves to JDK 17 via `.gradle/config.properties`).
-3. Do not set **Gradle JDK** to the embedded JBR (25) — AGP 8.7 is not validated against it.
-4. The Android SDK location should resolve automatically from `local.properties`.
-
-Studio may auto-provision a JDK under `~/.jdks` (for example `jbr-21.0.11`) when it first syncs. With the settings above that JDK is not used for this project and can be removed after switching the Gradle JDK to 17 (Studio re-creates it only if its own setting still points at it).
+Studio may auto-provision a JDK under `~/.jdks` (for example `jbr-21.0.11`) when it first syncs. That JDK is fine for the IDE **and** for Gradle as long as it is a full JDK 21 with `bin/jlink`.
 
 ## Clean builds and caches
 
@@ -114,15 +114,20 @@ The first build needs network access for Gradle, AGP, Compose, Room, WorkManager
 
 ## Reproducing CI
 
+Local equivalent of the GitHub Actions job:
+
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export JAVA_HOME="$HOME/.jdks/jbr-21.0.11"   # any full JDK 21 with bin/jlink
 export ANDROID_HOME=$HOME/Android/Sdk
-./gradlew --no-daemon clean test lint assembleDebug
+./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease
 ```
 
-`lint` is configured with `abortOnError = true`, so lint errors (not warnings) fail the build.
+`lint` is configured with `abortOnError = true`, so lint errors (not warnings) fail a lint run.
+
+The CI matrix is Android-only: GitHub Actions cannot build iOS from this repository because it has no iOS/Xcode target. See `.github/workflows/android.yml`.
 
 ## Known environment notes
 
 - The Gradle wrapper downloads `gradle-8.9-bin.zip` on first use. If the network blocks it, place the distribution in `~/.gradle/wrapper/dists/gradle-8.9-bin/<hash>/` and create the `.ok` marker, or run a locally installed Gradle 8.9.
 - Gradle 8.9 supports up to Java 22; do not build with Java 25.
+- If the build fails with `jlink executable ... does not exist`, the selected JDK is a JRE-only install (for example Ubuntu's `openjdk-21-jre`). Install a full JDK 21 (`openjdk-21-jdk`, Temurin or JBR) and point `JAVA_HOME` at it.

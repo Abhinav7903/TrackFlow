@@ -1,0 +1,8 @@
+# Keep shell scripts LF on every platform; .bat stays CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.webp binary
+*.ttf binary
+*.otf binary

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.trackflow.app.data.prefs.AppSettings
 import com.trackflow.app.data.repository.TrackEventEntityView
 import com.trackflow.app.di.AppContainer
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -24,6 +25,7 @@ class HistoryViewModel(private val container: AppContainer) : ViewModel() {
 
     private val query = MutableStateFlow("")
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private val results = combine(
         query,
         container.settings.historyLimitFlow,

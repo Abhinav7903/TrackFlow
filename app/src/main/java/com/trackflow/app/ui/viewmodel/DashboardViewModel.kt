@@ -11,6 +11,7 @@ import com.trackflow.app.data.repository.ProviderHealth
 import com.trackflow.app.data.repository.TrackEventEntityView
 import com.trackflow.app.di.AppContainer
 import com.trackflow.app.sync.SyncLiveStatus
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -73,6 +74,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     private val installed = MutableStateFlow(NotificationAccess.installedProviders(context))
 
     private val settings = container.settings.settingsFlow
+    @OptIn(ExperimentalCoroutinesApi::class)
     private val recent = settings.flatMapLatest { container.historyRepository.recent(it.historyLimit) }
 
     private val core = combine(
