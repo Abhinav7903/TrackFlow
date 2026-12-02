@@ -11,10 +11,15 @@ TrackFlow is a **local-first Android app** that turns the music you actually pla
 
 It monitors **exactly three providers**, chosen explicitly by you. Nothing else is watched, and no Spotify/Apple/YouTube developer credentials, accounts, cookies or API keys are required.
 
+## Why I built this
+
+I listen to music on **Apple Music**, and I wanted whatever I am listening to right now to appear on my personal portfolio — [abhinav7903.github.io/Portfolio](https://abhinav7903.github.io/Portfolio) — without updating it by hand or giving a third-party service my account details. TrackFlow records those plays on-device and publishes a small JSON file that I own and control, which the portfolio reads. That is the whole idea: **my listening history, on my site, under my control.**
+
 ---
 
 ## Contents
 
+- [Why I built this](#why-i-built-this)
 - [Features](#features)
 - [Supported providers](#supported-providers)
 - [Screens](#screens)
