@@ -12,6 +12,13 @@ on:
 permissions:
   contents: read
 
+# This repository uses the SHA-256 object format. actions/checkout runs
+# `git init` (SHA-1 by default) and would fail with "couldn't find remote
+# ref <sha>" because SHA-1 clients cannot fetch SHA-256 objects. Telling Git
+# to initialise SHA-256 repositories makes checkout work on GitHub runners.
+env:
+  GIT_DEFAULT_HASH: sha256
+
 concurrency:
   group: android-build-${{ github.ref }}
   cancel-in-progress: true
