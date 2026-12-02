@@ -1,6 +1,6 @@
 # TrackFlow
 
-[![Android Build](https://github.com/Abhinav7903/TrackFlow/actions/workflows/android.yml/badge.svg?branch=master)](https://github.com/Abhinav7903/TrackFlow/actions/workflows/android.yml)
+[![Android Build](https://github.com/Abhinav7903/TrackFlow/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Abhinav7903/TrackFlow/actions/workflows/android.yml)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS%20coming%20soon-3DDC84?logo=android&logoColor=white)
 ![minSdk](https://img.shields.io/badge/minSdk-26-blue)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)

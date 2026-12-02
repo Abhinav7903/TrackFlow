@@ -2,10 +2,10 @@ name: Android Build
 
 on:
   push:
-    branches: [master, main]
+    branches: [main]
     tags: ["v*"]
   pull_request:
-    branches: [master, main]
+    branches: [main]
   workflow_dispatch:
 
 # Read-only by default; the release job opts into contents: write.
