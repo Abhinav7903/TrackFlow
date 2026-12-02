@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "last_updated": "2026-12-01T09:30:00.000Z",
+  "provider": "spotify",
+  "currently_playing": {
+    "title": "Midnight City",
+    "artist": "M83",
+    "album": "Hurry Up, We're Dreaming",
+    "artwork": "https://i.scdn.co/image/ab67616d0000b273example",
+    "is_playing": true,
+    "started_at": "2026-12-01T09:28:41.512Z",
+    "duration_ms": 243000
+  },
+  "recently_played": [
+    {
+      "title": "Midnight City",
+      "artist": "M83",
+      "album": "Hurry Up, We're Dreaming",
+      "artwork": "https://i.scdn.co/image/ab67616d0000b273example",
+      "provider": "spotify",
+      "played_at": "2026-12-01T09:28:41.512Z"
+    },
+    {
+      "title": "Dreams",
+      "artist": "Fleetwood Mac",
+      "album": "Rumours",
+      "provider": "spotify",
+      "played_at": "2026-12-01T09:24:10.004Z"
+    },
+    {
+      "title": "Nights",
+      "artist": "Frank Ocean",
+      "album": "Blonde",
+      "artwork": "https://i.scdn.co/image/ab67616d0000b273example2",
+      "provider": "spotify",
+      "played_at": "2026-12-01T09:19:02.771Z"
+    }
+  ]
+}

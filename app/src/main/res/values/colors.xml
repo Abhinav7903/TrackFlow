@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="trackflow_ink">#08090C</color>
+    <color name="trackflow_ink_elevated">#101218</color>
+    <color name="trackflow_violet">#8E7CFF</color>
+    <color name="trackflow_aqua">#3FE3C1</color>
+    <color name="trackflow_white">#F4F5FA</color>
+</resources>

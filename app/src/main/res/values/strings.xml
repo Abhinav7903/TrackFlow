@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">TrackFlow</string>
+    <string name="notification_listener_label">TrackFlow playback detection</string>
+    <string name="notification_listener_description">Reads playback metadata from the one music provider you select.</string>
+    <string name="bottom_nav_home">Home</string>
+    <string name="bottom_nav_history">History</string>
+    <string name="bottom_nav_integrations">Integrations</string>
+    <string name="bottom_nav_settings">Settings</string>
+</resources>
